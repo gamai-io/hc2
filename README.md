@@ -51,9 +51,9 @@ MIT.
 
 | node | date | result |
 |---|---|---|
-| contabo (Linux, X11) | 2026-12-02 | **migrated** — `hc2d` on :7100, v1 adapter keeps old clients working, conformance 10/10 |
+| linux-node-a (Linux, X11) | 2026-12-02 | **migrated** — `hc2d` on :7100, v1 adapter keeps old clients working, conformance 10/10 |
 | oracle (Linux, X11) | 2026-12-02 | **migrated** — conformance 10/10, 6 windows detected |
-| linux3 (Linux, :1 as user renato) | 2026-12-02 | **migrated** — needed `User=renato` + `XAUTHORITY` (root can't open :1), then 10/10 |
+| linux-node-b (Linux, :1) | 2026-12-02 | **migrated** — needed `User=renato` + `XAUTHORITY` (root can't open :1), then 10/10 |
 | kuća (Windows) | 2026-12-02 | **hc2d v2 runs on :7110** (10/10 conformance, DPI 1.25, OCR 31 boxes). The old v8 on :7100 was stopped during the switch and could not be restarted remotely (hc2d has no shell by design) → fleet alias `kuca2` points to :7110 until a human runs one command on the machine |
 | podrum (Windows win) | pending | daemon currently in session 0; needs an interactive-session restart first |
 
