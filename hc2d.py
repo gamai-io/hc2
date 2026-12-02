@@ -222,6 +222,29 @@ def do_key(combo):
 
 
 # ---------------------------------------------------------------- commands
+RUN_ALLOW = [x.strip() for x in os.environ.get("HC2_RUN_ALLOW", "").split("|") if x.strip()]
+
+
+def cmd_run(a):
+    argv = a.get("argv") or []
+    if isinstance(argv, str):
+        argv = argv.split()
+    if not argv:
+        return {"ok": False, "err": "argv required"}
+    line = " ".join(argv)
+    # dozvoljeno: (a) eksplicitna allowlist iz env, ili (b) pokretanje samog hc2d.py
+    _py = os.path.basename(str(argv[0])).lower() if argv else ""
+    _default_ok = (len(argv) >= 2 and (_py.startswith("python") or _py.endswith(("python.exe", "pythonw.exe")))
+                   and str(argv[1]).lower().endswith("hc2d.py"))
+    if not ((RUN_ALLOW and any(line.startswith(p) for p in RUN_ALLOW)) or (not RUN_ALLOW and _default_ok)):
+        return {"ok": False, "err": "run not allowed", "why": "allowlist", "line": line[:80]}
+    try:
+        det = subprocess.Popen(argv, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                               start_new_session=(not IS_WIN), close_fds=True)
+        return {"ok": True, "data": {"pid": det.pid, "line": line[:80]}}
+    except Exception as e:
+        return {"ok": False, "err": str(e)[:120]}
+
 def cmd_hello(a):
     d = dpi()
     return {"ok": True, "data": {"daemon": "hc2d", "v": 2, "os": platform.system(), "backend": backend_name(),
@@ -233,7 +256,7 @@ def backend_name():
 
 
 CAPS = ["hello", "ping", "caps", "observe", "screenshot", "ocr", "windows", "find",
-        "click", "type", "key", "verify", "receipt", "fs_read", "fs_ls", "fs_sha", "proc_top"]
+        "click", "type", "key", "verify", "receipt", "fs_read", "fs_ls", "fs_sha", "proc_top", "run"]
 
 
 def cmd_caps(a):
@@ -387,7 +410,7 @@ COMMANDS = {
     "caps": cmd_caps, "observe": cmd_observe, "find": cmd_find, "click": cmd_click,
     "type": cmd_type, "key": cmd_key, "verify": cmd_verify, "screenshot": cmd_screenshot,
     "ocr": cmd_ocr, "windows": cmd_windows, "fs_read": cmd_fs_read, "fs_ls": cmd_fs_ls,
-    "fs_sha": cmd_fs_sha, "proc_top": cmd_proc_top,
+    "fs_sha": cmd_fs_sha, "proc_top": cmd_proc_top, "run": cmd_run,
 }
 OPEN = ("hello", "ping", "caps")
 
@@ -532,7 +555,16 @@ def main():
     a = ap.parse_args()
     s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-    s.bind((a.bind, a.port))
+    # BIND_RETRY_V1: TIME_WAIT poslije restarta ne smije oboriti daemon
+    for _try in range(10):
+        try:
+            s.bind((a.bind, a.port))
+            break
+        except OSError as e:
+            print("bind retry %d: %s" % (_try + 1, str(e)[:60]), flush=True)
+            time.sleep(1.5)
+    else:
+        raise SystemExit("bind failed after retries")
     s.listen(32)
     print("hc2d v2 on %s:%d backend=%s token=%s" % (a.bind, a.port, backend_name(), bool(TOKEN)), flush=True)
     while True:

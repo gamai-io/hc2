@@ -58,3 +58,14 @@ MIT.
 | podrum (Windows win) | pending | daemon currently in session 0; needs an interactive-session restart first |
 
 Old daemon stayed installed; rollback is `systemctl disable --now hc2d && systemctl start gama-hc`.
+
+## Recovery hardening (v0.1.1)
+
+Two additions after a live incident (a port switch left a node without its main listener):
+
+- **`bind_retry`** — up to 10 attempts over ~15 s, so `TIME_WAIT` after a restart cannot kill the daemon.
+- **`run` with an allowlist** — the daemon can restart *itself* (or a whitelisted script) without a shell.
+  Default policy: only `python*` + a path ending in `hc2d.py`; anything else is refused
+  (`{"ok":false,"err":"run not allowed"}`). `HC2_RUN_ALLOW="prefix1|prefix2"` extends it explicitly.
+
+Verified on contabo: `run curl x` → refused; `run python3 /root/hc2/hc2d.py --port 7161` → started (listening).
