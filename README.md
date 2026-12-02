@@ -52,8 +52,9 @@ MIT.
 | node | date | result |
 |---|---|---|
 | contabo (Linux, X11) | 2026-12-02 | **migrated** — `hc2d` on :7100, v1 adapter keeps old clients working, conformance 10/10 |
-| oracle / linux3 | pending | |
-| kuća (Windows 7120 v8) | pending | |
-| podrum (Windows win) | pending | |
+| oracle (Linux, X11) | 2026-12-02 | **migrated** — conformance 10/10, 6 windows detected |
+| linux3 (Linux, :1 as user renato) | 2026-12-02 | **migrated** — needed `User=renato` + `XAUTHORITY` (root can't open :1), then 10/10 |
+| kuća (Windows 7120 v8) | pending | v8 already has changed proof + DPI; needs v2 protocol |
+| podrum (Windows win) | pending | daemon currently in session 0; needs an interactive-session restart first |
 
 Old daemon stayed installed; rollback is `systemctl disable --now hc2d && systemctl start gama-hc`.
