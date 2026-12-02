@@ -163,20 +163,18 @@ def ocr_boxes():
 
 def windows_list():
     if IS_WIN:
-        out = ps("Add-Type @'\nusing System;using System.Runtime.InteropServices;using System.Text;\n"
-                 "public class W{[DllImport(\"user32.dll\")]public static extern bool EnumWindows(EnumProc f,IntPtr l);"
-                 "public delegate bool EnumProc(IntPtr h,IntPtr l);"
-                 "[DllImport(\"user32.dll\")]public static extern int GetWindowText(IntPtr h,StringBuilder s,int n);"
-                 "[DllImport(\"user32.dll\")]public static extern bool IsWindowVisible(IntPtr h);"
-                 "[DllImport(\"user32.dll\")]public static extern uint GetWindowThreadProcessId(IntPtr h,out uint p);}\n'@\n"
-                 "$r=New-Object System.Collections.ArrayList\n"
-                 "[W]::EnumWindows({param($h,$l) if([W]::IsWindowVisible($h)){$sb=New-Object System.Text.StringBuilder 260;"
-                 "[void][W]::GetWindowText($h,$sb,260); if($sb.Length -gt 0){$pid2=0;[void][W]::GetWindowThreadProcessId($h,[ref]$pid2);"
-                 "[void]$r.Add(@{hwnd=$h.ToInt64();title=$sb.ToString();pid=$pid2})}}; return $true},[IntPtr]::Zero) | Out-Null\n"
-                 "$r | ConvertTo-Json -Compress", 25)
+        out = ps("Get-Process | Where-Object { $_.MainWindowHandle -ne 0 } | "
+                 "Select-Object Id,MainWindowTitle,MainWindowHandle | ConvertTo-Json -Compress", 25)
         try:
-            data = json.loads(out.strip() or "[]")
-            return data if isinstance(data, list) else [data]
+            _raw = out.strip()
+            _i, _j = _raw.find("["), _raw.rfind("]")
+            if _i >= 0 and _j > _i:
+                _raw = _raw[_i:_j + 1]
+            data = json.loads(_raw or "[]")
+            if isinstance(data, dict):
+                data = [data]
+            return [{"hwnd": int(x.get("MainWindowHandle") or 0), "pid": int(x.get("Id") or 0),
+                     "title": (x.get("MainWindowTitle") or "")} for x in data if x.get("MainWindowTitle")]
         except Exception:
             return []
     out = sh("DISPLAY=%s wmctrl -l -p 2>/dev/null" % os.environ.get("DISPLAY", ":1"), 10)
