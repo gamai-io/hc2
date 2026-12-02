@@ -16,7 +16,7 @@ import threading
 import time
 
 IS_WIN = platform.system().lower().startswith("win")
-SHOT = os.path.join(os.environ.get("TEMP" if IS_WIN else "/tmp", ""), "hc2_shot.png")
+SHOT = os.path.join((os.environ.get("TEMP") or "/tmp") if IS_WIN else "/tmp", "hc2_shot.png")
 AUDIT = os.path.join(os.environ.get("LOCALAPPDATA", "/var/log/gama") if IS_WIN else "/var/log/gama",
                      "hc2_audit.jsonl")
 HEAVY = ("shell", "run", "ocr", "uia", "screenshot", "observe", "job")
@@ -428,6 +428,68 @@ def handle(msg):
     return r
 
 
+
+# ---------------------------------------------------------------- v1 adapter
+V1_MAP = {
+    "who": ("hello", {}), "capabilities": ("caps", {}), "caps": ("caps", {}),
+    "screenshot": ("screenshot", {}), "shot_meta": ("screenshot", {}),
+    "ocr": ("ocr", {}), "ocr_win": ("ocr", {}), "windows": ("windows", {}), "winlist": ("windows", {}),
+    "size": ("hello", {}), "proc_top": ("proc_top", {}),
+}
+
+
+def v1_parse(line):
+    """'tap 10 20' -> ('click', {'target':{'x':10,'y':20}})"""
+    parts = (line or "").strip().split()
+    if not parts:
+        return None, {}
+    head = parts[0].lower()
+    rest = parts[1:]
+    if head in V1_MAP:
+        return V1_MAP[head]
+    if head in ("tap", "click") and len(rest) >= 2:
+        try:
+            return "click", {"target": {"x": float(rest[0]), "y": float(rest[1])}}
+        except Exception:
+            return None, {}
+    if head in ("type", "type_into"):
+        return "type", {"text": " ".join(rest)}
+    if head in ("key", "key_combo"):
+        return "key", {"combo": " ".join(rest)}
+    if head in ("click_text", "smartclick"):
+        return "click", {"target": {"text": " ".join(rest)}}
+    if head in ("find", "uia_find"):
+        return "find", {"text": " ".join(rest)}
+    if head in ("file_read", "file_tail") and rest:
+        return "fs_read", {"path": rest[0]}
+    if head in ("file_ls", "ls"):
+        return "fs_ls", {"path": rest[0] if rest else "."}
+    if head in ("file_sha", "file_stat") and rest:
+        return "fs_sha", {"path": rest[0]}
+    return None, {}
+
+
+def v1_shape(r, cmdline):
+    """Pretvori v2 odgovor u v1 oblik (flat, sa out/err)."""
+    d = dict(r.get("data") or {})
+    meta = r.get("meta") or {}
+    out = {"ok": bool(r.get("ok")), "_ts": round(time.time(), 3)}
+    for k, v in d.items():
+        out[k] = v
+    if "changed" in meta:
+        out["changed"] = meta["changed"]
+    if meta.get("why"):
+        out["why"] = meta["why"]
+    if not out["ok"] and r.get("err"):
+        out["err"] = r["err"]
+    head = (cmdline or "").split()[0] if cmdline else ""
+    if head in ("shot_meta", "screenshot") and d.get("path"):
+        out["sha256"] = d.get("sha")
+    if head == "ocr" and "boxes" in d:
+        out["ocr"] = " ".join((b.get("text") or "") for b in (d.get("boxes") or []))[:3000]
+    return out
+
+
 def client(conn, addr):
     try:
         f = conn.makefile("rw", encoding="utf-8", newline="\n")
@@ -439,11 +501,19 @@ def client(conn, addr):
                 msg = json.loads(line)
             except Exception:
                 f.write(json.dumps({"ok": False, "err": "bad json"}) + "\n"); f.flush(); continue
+            # V1_ADAPTER: stari klijenti šalju {"cmd":"tap 10 20","tok":"..."} bez "v"
+            _is_v1 = ("v" not in msg) and isinstance(msg.get("cmd"), str) and "args" not in msg
+            if _is_v1:
+                _c2, _a2 = v1_parse(msg.get("cmd"))
+                if _c2:
+                    msg = {"v": 2, "cmd": _c2, "args": _a2, "id": _c2, "tok": msg.get("tok", "")}
             rid = msg.get("id")
             t0 = time.time()
             r = handle(msg)
             if rid:
                 r["id"] = rid
+            if _is_v1:
+                r = v1_shape(r, line)
             audit({"ts": round(t0, 3), "peer": addr[0], "cmd": (msg.get("cmd") or "")[:60],
                    "ok": bool(r.get("ok")), "ms": int((time.time() - t0) * 1000)})
             f.write(json.dumps(r, ensure_ascii=False) + "\n")

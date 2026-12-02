@@ -46,3 +46,14 @@ in-process RapidOCR) and being validated node by node. Migration: contabo → or
 old daemons stay as fallback for 30 days.
 
 MIT.
+
+## Migration log
+
+| node | date | result |
+|---|---|---|
+| contabo (Linux, X11) | 2026-12-02 | **migrated** — `hc2d` on :7100, v1 adapter keeps old clients working, conformance 10/10 |
+| oracle / linux3 | pending | |
+| kuća (Windows 7120 v8) | pending | |
+| podrum (Windows win) | pending | |
+
+Old daemon stayed installed; rollback is `systemctl disable --now hc2d && systemctl start gama-hc`.
