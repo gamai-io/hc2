@@ -68,4 +68,4 @@ Two additions after a live incident (a port switch left a node without its main 
   Default policy: only `python*` + a path ending in `hc2d.py`; anything else is refused
   (`{"ok":false,"err":"run not allowed"}`). `HC2_RUN_ALLOW="prefix1|prefix2"` extends it explicitly.
 
-Verified on contabo: `run curl x` → refused; `run python3 /root/hc2/hc2d.py --port 7161` → started (listening).
+Verified on contabo: `run curl x` → refused; `run python3 ~/hc2/hc2d.py --port 7161` → started (listening).
