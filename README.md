@@ -1,5 +1,7 @@
 # hc2 — one HC daemon, one protocol, every node
 
+[![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 Today the fleet runs **four different HC implementations** (Linux python, Windows python 7120, Windows
 python win, Windows PowerShell) with 42–103 commands each and different semantics: the same client call
 does not behave the same on two machines, and `ok:true` sometimes means "the call was accepted", not
