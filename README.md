@@ -71,3 +71,17 @@ Two additions after a live incident (a port switch left a node without its main 
   (`{"ok":false,"err":"run not allowed"}`). `HC2_RUN_ALLOW="prefix1|prefix2"` extends it explicitly.
 
 Verified on contabo: `run curl x` → refused; `run python3 ~/hc2/hc2d.py --port 7161` → started (listening).
+
+## Prove it on your machine
+
+```bash
+python3 hc2_selfcheck.py            # 9 checks, ~2 s
+python3 hc2_selfcheck.py --json     # one JSON line for CI
+```
+
+It starts a temporary daemon on a free port with its own token, runs read-only checks
+(`hello`, `caps`, `windows`, `observe`, auth refusal, unknown command), and stops it again.
+It never sends `type`, `tap`, `key` or `scroll`, so it cannot disturb the desktop that is
+already open. Exit code 0 only when all checks pass.
+
+Measured on two hosts: Contabo (Xvfb :1) 9/9 in 1,586 ms; linux3 (X11 :1) 9/9 in 1,826 ms.
