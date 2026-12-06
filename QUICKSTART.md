@@ -35,7 +35,7 @@ python3 hc2_selfcheck.py --json   # one line for CI
 ```
 
 The self-check starts its own daemon, never sends `type`/`tap`/`key`, and exits non-zero if any
-check fails. Measured on two hosts: 9/9 in 1,586 ms (Xvfb) and 9/9 in 1,826 ms (X11).
+check fails. Measured on this host: 9/9 in 2,928 ms (headless Xvfb). Report your own timing — the number is only meaningful on the machine you ran it on.
 
 ## 4. Windows
 
