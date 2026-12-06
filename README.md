@@ -15,6 +15,8 @@ does not behave the same on two machines, and `ok:true` sometimes means "the cal
 | `hc2d.py` | reference daemon: one file, Linux + Windows, same semantics, backend stated in every reply |
 | `conformance.py` | tests any daemon against the contract and prints PASS/FAIL per rule |
 
+Start here: [QUICKSTART.md](QUICKSTART.md) — daemon, token, first call, self-check.
+
 ## The three rules that matter
 
 1. **No `ok:true` without proof.** Every visual action compares the screenshot hash before and after.

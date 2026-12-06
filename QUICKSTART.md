@@ -1,0 +1,58 @@
+# hc2 quickstart
+
+Five minutes on a Linux box with an X server (or Xvfb), and the same protocol on Windows.
+
+## 1. Run the daemon
+
+```bash
+git clone https://github.com/gamai-io/hc2
+cd hc2
+printf 'my-token' > ~/.gama_hc_token && chmod 600 ~/.gama_hc_token
+DISPLAY=:1 python3 hc2d.py --port 7100
+# hc2d v2 on 0.0.0.0:7100 backend=x11 token=True
+```
+
+The token file is optional; without it the daemon accepts unauthenticated actions and says
+`token_required: false` in `hello`. Do not run it that way on a shared network.
+
+## 2. Talk to it
+
+One JSON object per line, one response per line:
+
+```bash
+printf '{"cmd":"hello","args":{},"tok":"my-token"}\n' | nc 127.0.0.1 7100
+printf '{"cmd":"observe","args":{},"tok":"my-token"}\n' | nc 127.0.0.1 7100
+```
+
+`observe` returns `{"sha": "...", "dpi": {...}, "windows": [...]}`. The hash is the receipt's
+anchor: the same screen produces the same hash, a changed screen does not.
+
+## 3. Prove it works
+
+```bash
+python3 hc2_selfcheck.py          # 9 read-only checks, ~2 s, temp daemon on a free port
+python3 hc2_selfcheck.py --json   # one line for CI
+```
+
+The self-check starts its own daemon, never sends `type`/`tap`/`key`, and exits non-zero if any
+check fails. Measured on two hosts: 9/9 in 1,586 ms (Xvfb) and 9/9 in 1,826 ms (X11).
+
+## 4. Windows
+
+The same commands, same JSON, UIA backend:
+
+```
+hc2d.exe --port 7100
+```
+
+`caps` lists what the host supports (75+ entries on a full Windows node: `uia`, `ocr_win`,
+`findapp`, `windows`, `screenshot`, `file_*`, `job_*`). A capability that is absent is absent
+from the list — the daemon does not pretend.
+
+## 5. What it is not
+
+- Not a remote-desktop protocol: no video stream, only actions and hashes.
+- Not a sandbox: it drives the desktop you give it.
+- The audit log records actions, not intent; pair it with `gama-mandate` if you need approvals.
+
+`HC2_SPEC.md` has the command surface and the receipt rules.
