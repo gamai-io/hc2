@@ -1,5 +1,7 @@
 # hc2 — one HC daemon, one protocol, every node
 
+> **Moved:** the HC/2 daemon and protocol are developed in the unified repo **[gamai-io/gama-cua](https://github.com/gamai-io/gama-cua)** (`hc2d.py`, `PROTOCOL.md` = gama-cua/1). This repository remains for the v0.1.0 tag/history.
+
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 Today the fleet runs **four different HC implementations** (Linux python, Windows python 7120, Windows
